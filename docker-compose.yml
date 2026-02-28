@@ -1,0 +1,29 @@
+services:
+  postgres:
+    build:
+      context: ./storage/postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-comments}
+      POSTGRES_USER: ${POSTGRES_USER:-comments}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-comments}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+    volumes:
+      - ./backend:/app
+    command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+
+volumes:
+  postgres_data:
