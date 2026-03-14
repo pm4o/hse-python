@@ -1,0 +1,42 @@
+services:
+  postgres:
+    build:
+      context: ./storage/postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-comments}
+      POSTGRES_USER: ${POSTGRES_USER:-comments}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-comments}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-comments} -d ${POSTGRES_DB:-comments}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile
+    environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-dev-secret-key-for-local-development-only-123456}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-1}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-127.0.0.1,localhost}
+      POSTGRES_DB: ${POSTGRES_DB:-comments}
+      POSTGRES_USER: ${POSTGRES_USER:-comments}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-comments}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    command: ["sh", "-c", "python manage.py migrate && python manage.py runserver 0.0.0.0:8000"]
+
+volumes:
+  postgres_data:
